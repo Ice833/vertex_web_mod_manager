@@ -1,0 +1,32 @@
+# 运行数据（含数据库、下载缓存、日志、备份）不要进版本库
+data/
+*.db
+*.db-wal
+*.db-shm
+logs/
+*.log
+.migrated
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# 测试/调试产物
+tests/run_*/
+tests/_home/
+tests/_smoke_home/
+tests/_app_check.js
+tests/_check.py
+tests/_fake_project_*/
+tests/_msix_probe*.txt
+tests/_7z_repro/
+
+# 系统/编辑器
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.DS_Store

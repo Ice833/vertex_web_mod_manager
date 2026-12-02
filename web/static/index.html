@@ -1,0 +1,1478 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CP2077 Mod Manager</title>
+<style>
+:root{
+  --bg:#0c0c10; --panel:#14141b; --panel2:#1b1b24; --line:#2a2a36;
+  --text:#e9e9ee; --muted:#8d8d9c; --accent:#fcee0a; --accent2:#00e5ff;
+  --ok:#43d17c; --warn:#ffb020; --err:#ff5c5c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font:13px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;
+  padding:10px 18px;background:linear-gradient(180deg,#16161e,#0f0f15);
+  border-bottom:1px solid var(--line)}
+header .logo{font-weight:700;letter-spacing:.12em;color:var(--accent);font-size:14px}
+header .logo span{color:var(--muted);font-weight:400;letter-spacing:0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--line);
+  border-radius:999px;background:var(--panel);font-size:12px;color:var(--muted);white-space:nowrap}
+.chip b{color:var(--text);font-weight:600}
+.chip.ok{border-color:#1e5136;color:var(--ok)}
+.chip.warn{border-color:#5c4514;color:var(--warn)}
+.chip.err{border-color:#5c2020;color:var(--err)}
+.spacer{flex:1}
+nav{display:flex;gap:4px;padding:8px 18px 0;border-bottom:1px solid var(--line);background:var(--bg)}
+nav button{background:none;border:1px solid transparent;border-bottom:none;color:var(--muted);
+  padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:13px}
+nav button:hover{color:var(--text);background:var(--panel)}
+nav button.active{color:var(--accent);background:var(--panel);border-color:var(--line);font-weight:600}
+main{padding:16px 18px 60px}
+.hidden{display:none!important}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+input[type=text],input[type=password],select{background:var(--panel2);color:var(--text);
+  border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:13px;outline:none}
+input[type=text]:focus,input[type=password]:focus,select:focus{border-color:var(--accent)}
+input[type=text]{min-width:220px}
+button.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px}
+button.btn:hover{border-color:var(--accent);color:var(--accent)}
+button.btn.primary{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+button.btn.primary:hover{filter:brightness(1.08);color:#111}
+button.btn.danger:hover{border-color:var(--err);color:var(--err)}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+button.btn.quick{padding:6px 14px}
+button.btn.quick b{margin-left:6px;font-weight:700;color:var(--accent)}
+button.btn.quick.active{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+button.btn.quick.active b{color:#111}
+label.check{display:inline-flex;align-items:center;gap:6px;color:var(--muted);cursor:pointer}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:12px;
+  position:sticky;top:0;user-select:none}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#191922}
+td.num,th.num{text-align:right}
+.name{font-weight:600}
+.summary{color:var(--muted);font-size:12px;max-width:520px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+.badge{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11px;border:1px solid var(--line);color:var(--muted)}
+.badge.ok{color:var(--ok);border-color:#1e5136}
+.badge.warn{color:var(--warn);border-color:#5c4514}
+.badge.err{color:var(--err);border-color:#5c2020}
+.badge.info{color:var(--accent2);border-color:#14505c}
+.muted{color:var(--muted)}
+.empty{padding:36px;text-align:center;color:var(--muted)}
+.bar{height:6px;background:#242430;border-radius:4px;overflow:hidden;min-width:120px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));width:0}
+#modalWrap{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;
+  justify-content:center;z-index:50;padding:24px}
+#modal{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  width:min(880px,96vw);max-height:86vh;display:flex;flex-direction:column}
+#modal h3{margin:0;padding:14px 18px;border-bottom:1px solid var(--line);font-size:15px;color:var(--accent)}
+#modalBody{padding:16px 18px;overflow:auto}
+#modalFoot{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+#toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:80}
+.toast{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);
+  padding:10px 14px;border-radius:6px;max-width:420px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.ok{border-left-color:var(--ok)} .toast.err{border-left-color:var(--err)}
+.toast.warn{border-left-color:var(--warn)}
+.notice{background:#1a1a12;border:1px solid #4a4210;color:#ffe873;padding:10px 12px;
+  border-radius:8px;margin-bottom:12px;font-size:12.5px}
+.notice.info{background:#101a1e;border-color:#15505c;color:#8fe8f5}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.card h4{margin:0 0 10px;font-size:13px;color:var(--accent);font-weight:600}
+.card .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:12.5px}
+.kv .k{color:var(--muted)}
+.files label{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border:1px solid var(--line);
+  border-radius:6px;margin-bottom:6px;cursor:pointer}
+.files label:hover{border-color:var(--accent)}
+.files input{margin-top:3px}
+.pre{background:#0e0e13;border:1px solid var(--line);border-radius:6px;padding:10px;
+  max-height:300px;overflow:auto;font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap}
+.planlist{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.planlist div{padding:4px 9px;border-bottom:1px solid #20202a;font-family:Consolas,monospace;font-size:12px}
+.planlist div:last-child{border-bottom:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">CP2077 <span>MOD MANAGER</span></div>
+  <div id="hAccount" class="chip">未配置 API key</div>
+  <div id="hGame" class="chip">未检测到游戏</div>
+  <div id="hRate" class="chip hidden"></div>
+  <div class="spacer"></div>
+  <div id="hNxm" class="chip">nxm 协议未注册</div>
+</header>
+
+<nav>
+  <button data-tab="mods" class="active">模组</button>
+  <button data-tab="downloads">下载队列</button>
+  <button data-tab="installs">已安装</button>
+  <button data-tab="settings">设置</button>
+</nav>
+
+<main>
+  <div id="bannerWrap"></div>
+
+  <!-- 追踪清单 -->
+  <!-- 模组总览：统一展示 模组 / 下载 / 安装 状态 -->
+  <section id="view-mods">
+    <div class="toolbar">
+      <input type="text" id="modsSearch" placeholder="搜索 mod 名称 / 作者…">
+      <select id="modsState">
+        <option value="">全部状态</option>
+        <option value="installed">已安装</option>
+        <option value="incomplete">文件缺失（需修复）</option>
+        <option value="uninstall_failed">卸载失败（需重试）</option>
+        <option value="ready_install">待安装</option>
+        <option value="downloading">下载中</option>
+        <option value="authorizing">等待网页授权</option>
+        <option value="not_downloaded">未下载</option>
+        <option value="update">有更新</option>
+        <option value="failed">有失败任务</option>
+        <option value="hidden">详情缺失</option>
+      </select>
+      <select id="modsCat"><option value="">全部分类</option></select>
+      <label class="check"><input type="checkbox" id="modsAdult" checked> 显示成人内容</label>
+      <div class="spacer"></div>
+      <span id="modsSelInfo" class="chip hidden">已选 0</span>
+      <button class="btn" id="btnModsSync">同步清单</button>
+      <button class="btn" id="btnModsDeps">检查前置</button>
+      <button class="btn" id="btnModsDownload" disabled>批量下载</button>
+      <button class="btn" id="btnModsInstall" disabled>批量安装</button>
+      <button class="btn danger" id="btnModsUninstall" disabled>批量卸载</button>
+      <button class="btn" id="btnModsClean" disabled>清理下载记录</button>
+    </div>
+    <div class="toolbar">
+      <span class="muted">快捷筛选：</span>
+      <button class="btn quick active" data-quick="all">全部 <b id="cntModsAll">0</b></button>
+      <button class="btn quick" data-quick="not_installed">未安装 <b id="cntModsNotInst">0</b></button>
+      <button class="btn quick" data-quick="downloaded">已下载 <b id="cntModsDl">0</b></button>
+      <button class="btn quick" data-quick="installed">已安装 <b id="cntModsInst">0</b></button>
+      <span class="spacer"></span>
+      <span class="muted">已下载 = 压缩包已下载但还没安装；已安装 = 已写入游戏目录</span>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="byIdInput" placeholder="按 Nexus mod ID 下载（多个用逗号，如 2987, 4885）" style="min-width:320px">
+      <button class="btn" id="btnById">加入下载队列</button>
+      <span class="muted" id="modsHint"></span>
+    </div>
+    <div id="modsProgress" class="hidden" style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+      <div class="bar" style="flex:1"><i id="modsProgressBar"></i></div>
+      <span id="modsProgressText" class="muted" style="min-width:210px"></span>
+    </div>
+    <div id="modsStat" class="muted" style="margin-bottom:8px"></div>
+    <table>
+      <thead><tr>
+        <th style="width:34px"><input type="checkbox" id="modsChkAll"></th>
+        <th>Mod</th><th>分类</th><th>版本 / 已装</th><th>下载</th><th>安装</th>
+        <th>更新于</th><th style="width:180px">操作</th>
+      </tr></thead>
+      <tbody id="modsBody"></tbody>
+    </table>
+  </section>
+
+  <!-- 下载队列 -->
+  <section id="view-downloads" class="hidden">
+    <div class="toolbar">
+      <button class="btn" id="btnRefreshDl">刷新</button>
+      <button class="btn" id="btnDlPrune">清理记录</button>
+      <span class="chip hidden" id="dlSelInfo">已选 0</span>
+      <button class="btn" id="btnDlRetry" disabled>批量重试</button>
+      <button class="btn" id="btnDlCancel" disabled>批量取消</button>
+      <button class="btn danger" id="btnDlRemove" disabled>批量移除</button>
+      <button class="btn primary" id="btnDlInstall" disabled>批量安装</button>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="importPath" placeholder="手动导入：粘贴本地压缩包完整路径…" style="min-width:360px">
+      <input type="text" id="importModId" placeholder="关联 mod ID（可选）" style="width:150px">
+      <input type="text" id="importFileId" placeholder="文件 ID（可选）" style="width:140px">
+      <button class="btn" id="btnImport">导入文件</button>
+      <div class="spacer"></div>
+      <span class="muted" id="dlHint"></span>
+    </div>
+    <table>
+      <thead><tr>
+        <th style="width:34px"><input type="checkbox" id="dlChkAll"></th>
+        <th>Mod</th><th>文件</th><th>状态</th><th style="width:180px">进度</th>
+        <th>说明</th><th style="width:150px">操作</th>
+      </tr></thead>
+      <tbody id="dlBody"></tbody>
+    </table>
+  </section>
+
+  <!-- 已安装 -->
+  <section id="view-installs" class="hidden">
+    <div class="toolbar"><button class="btn" id="btnRefreshInst">刷新</button></div>
+    <table>
+      <thead><tr>
+        <th>Mod</th><th>类型</th><th>版本</th><th class="num">文件数</th>
+        <th class="num">大小</th><th>部署时间</th><th style="width:210px">操作</th>
+      </tr></thead>
+      <tbody id="instBody"></tbody>
+    </table>
+  </section>
+
+  <!-- 设置 -->
+  <section id="view-settings" class="hidden">
+    <div class="card">
+      <h4>Nexus 账号</h4>
+      <div class="row">
+        <input type="password" id="apiKeyInput" placeholder="粘贴 Nexus API key（myaccount → API）" style="min-width:420px">
+        <button class="btn primary" id="btnSaveKey">保存并验证</button>
+        <button class="btn" id="btnTestKey">重新验证</button>
+      </div>
+      <div class="kv" id="accountInfo"><div class="k">状态</div><div class="v muted">未配置</div></div>
+      <div class="muted" style="margin-top:8px">API key 使用 Windows DPAPI 加密后保存在本机，界面与日志都不会明文显示。</div>
+    </div>
+
+    <div class="card">
+      <h4>游戏目录</h4>
+      <div class="row">
+        <input type="text" id="gamePathInput" style="min-width:480px" placeholder="Cyberpunk 2077 根目录">
+        <button class="btn" id="btnDetectGame">自动检测</button>
+        <button class="btn primary" id="btnSaveGame">保存</button>
+      </div>
+      <div class="kv" id="gameInfo"><div class="k">状态</div><div class="v muted">未检测</div></div>
+      <div id="gameCands" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h4>下载设置</h4>
+      <div class="row">
+        <span class="muted">同时下载任务数</span>
+        <select id="concurrencySelect">
+          <option value="1">1（最省带宽）</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4（推荐）</option>
+          <option value="5">5</option>
+          <option value="6">6（最快）</option>
+        </select>
+        <button class="btn primary" id="btnSaveConcurrency">保存</button>
+        <span class="muted" id="concurrencyHint"></span>
+      </div>
+      <div class="muted">已完成安装的下载记录会自动从队列清除；失败/取消的记录保留 24 小时后自动清理，也可以在下载队列点「清理记录」立即清理。</div>
+    </div>
+
+    <div class="card">
+      <h4>下载目录</h4>
+      <div class="row">
+        <input type="text" id="downloadDirInput" style="min-width:430px"
+               placeholder="留空 = 默认（数据目录下的 downloads）">
+        <button class="btn primary" id="btnSaveDownloadDir">保存并迁移</button>
+        <button class="btn" id="btnResetDownloadDir">恢复默认</button>
+        <button class="btn" id="btnOpenDownloadDir">打开目录</button>
+      </div>
+      <div class="kv" id="downloadDirInfo"><div class="k">当前</div><div class="v muted">—</div></div>
+      <div class="muted">修改后会把已下载的压缩包一起移到新目录（同盘瞬时、跨盘复制），可随时改回默认。有未完成的下载任务时不允许修改。</div>
+    </div>
+
+    <div class="card">
+      <h4>nxm:// 协议（免费账号下载必需）</h4>
+      <div class="row">
+        <button class="btn" id="btnRegNxm">注册协议</button>
+        <button class="btn danger" id="btnUnregNxm">取消注册</button>
+        <span class="muted" id="nxmState"></span>
+      </div>
+      <div class="muted">注册后，Nexus 网页上的「Mod manager download」按钮会直接交给本程序处理，自动完成下载。
+        这会接管当前用户已有的 nxm 协议关联（如 Vortex），可随时取消。</div>
+    </div>
+
+    <div class="card">
+      <h4>诊断 / 关于</h4>
+      <div class="kv" id="aboutInfo"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="btnLogs">查看日志</button></div>
+    </div>
+  </section>
+</main>
+
+<div id="modalWrap" class="hidden">
+  <div id="modal">
+    <h3 id="modalTitle">标题</h3>
+    <div id="modalBody"></div>
+    <div id="modalFoot"></div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script>
+const TOKEN = "__APP_TOKEN__";
+const ST = {
+  status: null, mods: [], downloads: [], installs: [],
+  modSelected: new Set(), dlSelected: new Set(), tab: "mods",
+  modFilters: { q: "", cat: "", state: "", quick: "all", adult: true },
+  busy: new Set(),
+};
+
+/* ---------- 基础 ---------- */
+async function api(path, opts = {}) {
+  const res = await fetch("/api" + path, {
+    method: opts.method || "GET",
+    headers: { "X-Token": TOKEN, "Content-Type": "application/json" },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  let data = {};
+  try { data = await res.json(); } catch (e) { data = {}; }
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function fmtBytes(n) {
+  n = Number(n || 0);
+  if (n >= 1 << 30) return (n / (1 << 30)).toFixed(2) + " GB";
+  if (n >= 1 << 20) return (n / (1 << 20)).toFixed(1) + " MB";
+  if (n >= 1024) return (n / 1024).toFixed(0) + " KB";
+  return n + " B";
+}
+function fmtDate(s) {
+  if (!s) return "";
+  const d = new Date(s);
+  if (isNaN(d)) return String(s).slice(0, 10);
+  return d.toLocaleDateString("zh-CN") + " " + d.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+}
+function toast(msg, type = "") {
+  const div = document.createElement("div");
+  div.className = "toast " + type;
+  div.textContent = msg;
+  document.getElementById("toasts").appendChild(div);
+  setTimeout(() => { div.style.opacity = "0"; div.style.transition = "opacity .4s"; }, 4200);
+  setTimeout(() => div.remove(), 4800);
+}
+function openModal(title, bodyHtml, footHtml = "") {
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalBody").innerHTML = bodyHtml;
+  document.getElementById("modalFoot").innerHTML = footHtml;
+  document.getElementById("modalWrap").classList.remove("hidden");
+}
+function closeModal() { document.getElementById("modalWrap").classList.add("hidden"); }
+function modalFoot(html) { document.getElementById("modalFoot").innerHTML = html; }
+document.getElementById("modalWrap").addEventListener("click", ev => {
+  if (ev.target.id === "modalWrap") closeModal();
+});
+
+async function waitTask(taskId, label) {
+  const t0 = Date.now();
+  let lastMsg = "";
+  for (;;) {
+    await new Promise(r => setTimeout(r, 700));
+    let rec;
+    try { rec = await api("/tasks/" + taskId); } catch (e) { throw e; }
+    if (!rec || !rec.status) throw new Error("任务已丢失（服务可能重启过），请刷新页面后重试");
+    if (label && rec.progress && rec.progress.message && rec.progress.message !== lastMsg) {
+      lastMsg = rec.progress.message;
+      toast(label + "：" + lastMsg);
+    }
+    if (rec.status === "done") return rec.result;
+    if (rec.status === "failed") throw new Error(rec.error || "任务失败");
+    if (Date.now() - t0 > 15 * 60 * 1000) throw new Error("任务超时");
+  }
+}
+
+/* ---------- 状态 ---------- */
+async function refreshStatus() {
+  try { ST.status = await api("/status"); renderStatus(); } catch (e) { /* ignore */ }
+}
+function renderStatus() {
+  const s = ST.status; if (!s) return;
+  const acc = s.account;
+  const hA = document.getElementById("hAccount");
+  if (s.has_key && acc) {
+    hA.className = "chip ok";
+    hA.innerHTML = "账号 <b>" + esc(acc.name) + "</b> · " + (acc.is_premium
+      ? '<span class="badge ok">Premium</span>' : '<span class="badge">免费</span>');
+  } else {
+    hA.className = "chip warn";
+    hA.textContent = s.has_key ? "API key 已保存（未验证）" : "未配置 API key";
+  }
+  const hG = document.getElementById("hGame");
+  const g = s.game;
+  if (g && g.exists) {
+    hG.className = "chip ok";
+    hG.innerHTML = "游戏 <b>" + esc(g.version || "版本未知") + "</b> · " + (g.writable ? "可写" : "只读?");
+    hG.title = g.path;
+  } else { hG.className = "chip warn"; hG.textContent = "未检测到游戏"; }
+  const hR = document.getElementById("hRate");
+  if (s.rate && s.rate.hourly_remaining != null) {
+    hR.classList.remove("hidden");
+    hR.textContent = "API 余量 " + s.rate.hourly_remaining + "/" + (s.rate.hourly_limit || "?");
+  }
+  const hN = document.getElementById("hNxm");
+  if (s.nxm_registered) { hN.className = "chip ok"; hN.textContent = "nxm 协议已注册"; }
+  else { hN.className = "chip"; hN.textContent = "nxm 协议未注册"; }
+  renderBanners();
+  renderSettingsInfo();
+}
+function renderBanners() {
+  const s = ST.status; if (!s) return;
+  const out = [];
+  if (!s.has_key) out.push('<div class="notice">还没有配置 Nexus API key。请到「设置」里粘贴你的 key，才能读取 tracking centre 清单。</div>');
+  if (!s.game || !s.game.exists) out.push('<div class="notice">还没有找到游戏目录。可以在「设置」里自动检测或手动指定。</div>');
+  if (s.has_key && s.account && !s.account.is_premium && !s.nxm_registered)
+    out.push('<div class="notice info">你的账号是免费账号：下载需要先在网页上授权一次。建议到「设置」注册 nxm 协议（仅当前用户），否则每步都要手动导入。</div>');
+  document.getElementById("bannerWrap").innerHTML = out.join("");
+}
+
+/* ---------- 模组总览（模组 + 下载 + 安装 统一状态） ---------- */
+function modStateLabel(state) {
+  return {
+    installed: "已安装", incomplete: "文件缺失", uninstall_failed: "卸载失败",
+    ready_install: "待安装", downloading: "下载中",
+    authorizing: "等待网页授权", failed: "下载失败",
+    not_downloaded: "未下载", hidden: "详情缺失",
+  }[state] || state;
+}
+function filteredMods() {
+  const f = ST.modFilters;
+  const q = f.q.trim().toLowerCase();
+  return ST.mods.filter(r => {
+    if (f.quick && f.quick !== "all" && r.bucket !== f.quick) return false;
+    if (!f.adult && r.adult) return false;
+    if (f.cat && r.category !== f.cat) return false;
+    if (f.state === "update" && !r.update_available) return false;
+    if (f.state === "failed" &&
+        !((r.downloads && r.downloads.failed) || (r.install && r.install.failed))) return false;
+    if (f.state && f.state !== "update" && f.state !== "failed" && r.state !== f.state) return false;
+    if (q && !((r.name || "").toLowerCase().includes(q) ||
+               (r.author || "").toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+function modsSelectionUI() {
+  const n = ST.modSelected.size;
+  const info = document.getElementById("modsSelInfo");
+  if (info) {
+    info.textContent = "已选 " + n;
+    info.classList.toggle("hidden", n === 0);
+  }
+  ["btnModsDownload", "btnModsInstall", "btnModsUninstall", "btnModsClean"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = n === 0 || !(ST.status && ST.status.has_key);
+  });
+}
+function modsQuickCounts() {
+  const f = ST.modFilters;
+  const q = f.q.trim().toLowerCase();
+  const base = ST.mods.filter(r => {
+    if (!f.adult && r.adult) return false;
+    if (f.cat && r.category !== f.cat) return false;
+    if (q && !((r.name || "").toLowerCase().includes(q) ||
+               (r.author || "").toLowerCase().includes(q))) return false;
+    return true;
+  });
+  const counts = { all: base.length, not_installed: 0, downloaded: 0, installed: 0 };
+  base.forEach(r => {
+    if (counts[r.bucket] !== undefined) counts[r.bucket] += 1;
+  });
+  const set = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = v;
+  };
+  set("cntModsAll", counts.all);
+  set("cntModsNotInst", counts.not_installed);
+  set("cntModsDl", counts.downloaded);
+  set("cntModsInst", counts.installed);
+  document.querySelectorAll("[data-quick]").forEach(btn => {
+    btn.classList.toggle("active",
+      (btn.dataset.quick || "all") === (f.quick || "all"));
+  });
+}
+function renderMods() {
+  modsQuickCounts();
+  const rows = filteredMods();
+  const catSel = document.getElementById("modsCat");
+  const cats = [...new Set(ST.mods.map(r => r.category).filter(Boolean))].sort();
+  const cur = catSel.value;
+  catSel.innerHTML = '<option value="">全部分类</option>' + cats.map(c =>
+    '<option value="' + esc(c) + '"' + (c === cur ? " selected" : "") + ">" + esc(c) + "</option>").join("");
+  const counts = {};
+  ST.mods.forEach(r => { counts[r.state] = (counts[r.state] || 0) + 1; });
+  document.getElementById("modsStat").textContent =
+    "共 " + ST.mods.length + " 个 mod · 已安装 " + (counts.installed || 0) +
+    " · 待安装 " + (counts.ready_install || 0) +
+    " · 已下载待安装 " + (counts.ready_install || 0) +
+    " · 下载中 " + ((counts.downloading || 0) + (counts.authorizing || 0)) +
+    " · 未下载 " + (counts.not_downloaded || 0) +
+    " · 当前显示 " + rows.length +
+    (ST.modSelected.size ? " · 已选 " + ST.modSelected.size : "");
+  const body = document.getElementById("modsBody");
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="8"><div class="empty">' +
+      (ST.mods.length ? "没有符合筛选条件的 mod" : "还没有模组数据。先配置 API key，再点「同步清单」。") +
+      "</div></td></tr>";
+    modsSelectionUI();
+    return;
+  }
+  const stateBadge = {
+    installed: "ok", incomplete: "err", uninstall_failed: "err",
+    ready_install: "info", downloading: "info",
+    authorizing: "warn", failed: "err", not_downloaded: "", hidden: "err",
+  };
+  body.innerHTML = rows.map(r => {
+    const dl = r.downloads || {};
+    const inst = r.install || {};
+    const dlBits = [];
+    if (dl.active) dlBits.push('<span class="badge info">进行中 ' + dl.active + "</span>");
+    if (dl.authorizing) dlBits.push('<span class="badge warn">待授权 ' + dl.authorizing + "</span>");
+    if (dl.done) dlBits.push('<span class="badge ok">已下载 ' + dl.done + "</span>");
+    if (dl.failed) dlBits.push('<span class="badge err">失败 ' + dl.failed + "</span>");
+    const instBits = [];
+    if (inst.installed) instBits.push('<span class="badge ok">已安装' +
+      (inst.installed_version ? " v" + esc(inst.installed_version) : "") + "</span>");
+    if (inst.missing_files) instBits.push('<span class="badge err">文件缺失 ' +
+      inst.missing_files + "</span>");
+    if (inst.pending) instBits.push('<span class="badge warn">待确认 ' + inst.pending + "</span>");
+    if (inst.uninstall_failed) instBits.push('<span class="badge err">卸载失败</span>');
+    if (inst.failed && !inst.uninstall_failed) instBits.push('<span class="badge err">安装失败 ' + inst.failed + "</span>");
+    const ver = r.version ? "v" + esc(r.version) : "";
+    const installedDiff = inst.installed && inst.installed_version &&
+      inst.installed_version !== r.version
+      ? '<div class="muted">已装 v' + esc(inst.installed_version) + "</div>" : "";
+    const updateBadge = r.update_available ? ' <span class="badge warn">有更新</span>' : "";
+    const ops = [
+      '<button class="btn" data-act="files" data-mid="' + r.mod_id + '"' +
+        (r.hidden ? " disabled" : "") + ">文件</button>",
+      '<button class="btn" data-act="modDownload" data-mid="' + r.mod_id + '"' +
+        (r.hidden ? " disabled" : "") + ">下载</button>",
+    ];
+    if (dl.done) {
+      ops.push('<button class="btn primary" data-act="modInstall" data-mid="' +
+        r.mod_id + '">安装</button>');
+    }
+    if (inst.installed) {
+      ops.push('<button class="btn danger" data-act="modUninstall" data-mid="' +
+        r.mod_id + '">卸载</button>');
+    } else if (inst.uninstall_failed) {
+      ops.push('<button class="btn danger" data-act="modUninstall" data-mid="' +
+        r.mod_id + '">重试卸载</button>');
+    } else if (r.reinstall_available) {
+      ops.push('<button class="btn" data-act="modReinstall" data-mid="' +
+        r.mod_id + '">重新安装</button>');
+    }
+    ops.push('<button class="btn" data-act="checkDepsOne" data-mid="' + r.mod_id + '"' +
+      (r.hidden ? " disabled" : "") + ">依赖</button>");
+    return "<tr>" +
+      '<td><input type="checkbox" data-mid="' + r.mod_id + '"' +
+        (ST.modSelected.has(r.mod_id) ? " checked" : "") +
+        (r.hidden ? " disabled" : "") + "></td>" +
+      '<td><div class="name">' + esc(r.name) + updateBadge + "</div>" +
+        '<div class="summary">' + esc(r.author ? "作者 " + r.author : "") + "</div></td>" +
+      '<td class="muted">' + esc(r.category) + "</td>" +
+      "<td>" + (ver || '<span class="muted">—</span>') + installedDiff + "</td>" +
+      '<td><div style="display:flex;gap:4px;flex-wrap:wrap">' +
+        (dlBits.join(" ") || '<span class="muted">—</span>') + "</div></td>" +
+      '<td><div style="display:flex;gap:4px;flex-wrap:wrap">' +
+        (instBits.join(" ") ||
+         '<span class="badge ' + (stateBadge[r.state] || "") + '">' +
+         modStateLabel(r.state) + "</span>") + "</div></td>" +
+      '<td class="muted">' + fmtDate(r.updated_at) + "</td>" +
+      '<td><div style="display:flex;gap:4px;flex-wrap:wrap">' + ops.join("") + "</div></td></tr>";
+  }).join("");
+  modsSelectionUI();
+}
+async function refreshMods() {
+  try {
+    const d = await api("/mods");
+    ST.mods = d.rows || [];
+    const ids = new Set(ST.mods.map(r => r.mod_id));
+    for (const mid of [...ST.modSelected]) if (!ids.has(mid)) ST.modSelected.delete(mid);
+    if (ST.tab === "mods") renderMods();
+  } catch (e) { /* ignore */ }
+}
+
+/* ---------- 文件选择弹窗 ---------- */
+async function openFiles(mid, presetFileId) {
+  openModal("选择要下载的文件", '<div class="empty">加载中…</div>');
+  let d;
+  try { d = await api("/mods/" + mid); } catch (e) { closeModal(); toast(e.message, "err"); return; }
+  const mod = d.mod || {};
+  const files = (d.files || []).filter(f => f.file_name);
+  if (!files.length) {
+    openModal("选择要下载的文件",
+      '<div class="empty">Nexus 上没有可下载的文件（可能已下架）。</div>',
+      '<button class="btn" data-act="closeModal">关闭</button>');
+    return;
+  }
+  const catLabel = c => ({ MAIN: "主文件", OPTIONAL: "可选", MISCELLANEOUS: "杂项",
+    OLD_VERSION: "旧版", ARCHIVED: "归档", DELETED: "已删除" }[c] || c || "文件");
+  const order = { MAIN: 0, OPTIONAL: 1, MISCELLANEOUS: 2, OLD_VERSION: 3, ARCHIVED: 4 };
+  files.sort((a, b) => (order[a.category] ?? 9) - (order[b.category] ?? 9));
+  // 默认勾选"主文件"：有 primary 取 primary，否则所有 MAIN，再否则非归档/旧版
+  const catOf = f => String(f.category || "").toUpperCase();
+  const primaries = files.filter(f => Number(f.is_primary) === 1);
+  const mains = files.filter(f => catOf(f) === "MAIN");
+  const others = files.filter(f => !["REMOVED", "ARCHIVED", "OLD_VERSION"].includes(catOf(f)));
+  const recommended = primaries.length ? primaries : (mains.length ? mains : (others.length ? others : files));
+  const checkedIds = new Set(presetFileId ? [presetFileId] : recommended.map(f => f.file_id));
+  const html =
+    '<div class="muted" style="margin-bottom:10px">' + esc(mod.name || "") +
+    " · " + esc(mod.version || "") + " · <a href='" + esc(d.url) + "' target='_blank' rel='noopener'>在 Nexus 打开</a></div>" +
+    '<div class="notice info" style="margin-bottom:10px">已默认勾选主文件；' +
+    "本体 + 补丁 / 分卷这类 mod 需要下载多个文件时，请把需要的都勾上（可多选）。</div>" +
+    '<div class="files">' + files.map(f =>
+      '<label><input type="checkbox" name="pickfile" value="' + f.file_id + '"' +
+      (checkedIds.has(f.file_id) ? " checked" : "") + ">" +
+      '<span><b>' + esc(f.name || f.file_name) + "</b> " +
+      '<span class="badge">' + esc(catLabel(f.category)) + "</span> " +
+      (Number(f.is_primary) === 1 ? '<span class="badge info">推荐</span> ' : "") +
+      '<span class="muted">' + esc(f.file_name) + " · " + fmtBytes((f.size_kb || 0) * 1024) +
+      " · " + fmtDate(f.uploaded_at) + "</span></span></label>").join("") + "</div>";
+  openModal("选择要下载的文件", html,
+    '<button class="btn" data-act="closeModal">取消</button>' +
+    '<button class="btn" data-act="checkDepsOne" data-mid="' + mid + '">检查前置</button>' +
+    '<button class="btn primary" data-act="dlChosen" data-mid="' + mid + '">加入下载队列（可多选）</button>');
+}
+
+/* ---------- 下载 ---------- */
+const DL_LABEL = { queued: "排队中", authorizing: "等待网页授权", authorized: "已授权",
+  downloading: "下载中", done: "已完成", failed: "失败", canceled: "已取消" };
+function updateDlSelectionUI() {
+  const n = ST.dlSelected.size;
+  const info = document.getElementById("dlSelInfo");
+  info.textContent = "已选 " + n;
+  info.classList.toggle("hidden", n === 0);
+  const selJobs = ST.downloads.filter(j => ST.dlSelected.has(j.id));
+  document.getElementById("btnDlRetry").disabled = n === 0;
+  document.getElementById("btnDlCancel").disabled = n === 0;
+  document.getElementById("btnDlRemove").disabled = n === 0;
+  document.getElementById("btnDlInstall").disabled =
+    !selJobs.some(j => j.status === "done");
+}
+function renderDownloads() {
+  const body = document.getElementById("dlBody");
+  if (!ST.downloads.length) {
+    body.innerHTML = '<tr><td colspan="7"><div class="empty">队列为空。去「追踪清单」勾选 mod 或点单个 mod 的「下载」。</div></td></tr>';
+    updateDlSelectionUI();
+    return;
+  }
+  body.innerHTML = ST.downloads.map(job => {
+    const pct = job.bytes_total ? Math.min(100, job.bytes_done / job.bytes_total * 100) : 0;
+    const badgeCls = job.status === "done" ? "ok" : job.status === "failed" ? "err"
+      : job.status === "authorizing" ? "warn" : "info";
+    let note = "";
+    if (job.status === "authorizing") {
+      note = '<span class="muted">点右边「打开授权页」，在网页上点 “Mod manager download”，' +
+        "本程序会自动接住（剩余 " + Math.floor((job.auth_seconds_left || 0) / 60) + " 分钟）</span>";
+    } else if (job.status === "failed") {
+      note = '<span style="color:var(--err)">' + esc(job.error || "下载失败") + "</span>";
+    } else if (job.status === "done") {
+      if (job.file_missing) {
+        note = '<span style="color:var(--warn)">压缩包已丢失（可能被杀毒软件清理或手动删除），请重试下载</span>';
+      } else {
+        note = '<span class="muted">' + esc(job.path || "") + "</span>" +
+          (job.mod_id ? "" : ' <span class="badge warn">匿名导入</span>');
+      }
+    } else {
+      note = '<span class="muted">' + fmtBytes(job.bytes_done) + " / " + fmtBytes(job.bytes_total) + "</span>";
+      if (job.error) note += ' <span class="badge warn">' + esc(job.error) + "</span>";
+    }
+    const ops = [];
+    if (job.status === "authorizing")
+      ops.push('<button class="btn primary" data-act="auth" data-id="' + job.id + '">打开授权页</button>');
+    if (job.status === "failed" || job.status === "canceled" ||
+        (job.status === "done" && job.file_missing))
+      ops.push('<button class="btn" data-act="retry" data-id="' + job.id + '">重试</button>');
+    if (job.status === "done" && !job.file_missing)
+      ops.push('<button class="btn primary" data-act="analyze" data-id="' + job.id + '">安装</button>');
+    if (["queued", "authorizing", "authorized", "downloading"].includes(job.status))
+      ops.push('<button class="btn danger" data-act="cancel" data-id="' + job.id + '">取消</button>');
+    if (["failed", "canceled"].includes(job.status) ||
+        (job.status === "done" && job.file_missing))
+      ops.push('<button class="btn danger" data-act="forget" data-id="' + job.id + '">移除</button>');
+    const checked = ST.dlSelected.has(job.id) ? " checked" : "";
+    return "<tr>" +
+      '<td><input type="checkbox" data-dlid="' + job.id + '"' + checked + "></td>" +
+      "<td><b>" + esc(job.mod_name) + "</b></td>" +
+      '<td class="muted">' + esc(job.file_name) + "</td>" +
+      '<td><span class="badge ' + badgeCls + '">' + (DL_LABEL[job.status] || job.status) + "</span></td>" +
+      '<td><div class="bar"><i style="width:' + pct.toFixed(1) + '%"></i></div></td>' +
+      "<td>" + note + "</td>" +
+      '<td><div style="display:flex;gap:6px;flex-wrap:wrap">' + ops.join("") + "</div></td></tr>";
+  }).join("");
+  updateDlSelectionUI();
+}
+
+/* ---------- 已安装 ---------- */
+function renderInstalls() {
+  const body = document.getElementById("instBody");
+  if (!ST.installs.length) {
+    body.innerHTML = '<tr><td colspan="7"><div class="empty">还没有安装任何 mod。</div></td></tr>';
+    return;
+  }
+  body.innerHTML = ST.installs.map(i => {
+    const badge = i.status === "deployed" ? "ok" : i.status === "failed" ? "err" : "";
+    return "<tr>" +
+      "<td><b>" + esc(i.mod_name || i.name) + "</b></td>" +
+      '<td><span class="badge">' + esc(i.install_type || "") + "</span></td>" +
+      '<td class="muted">' + esc(i.version || "") + "</td>" +
+      '<td class="num muted">' + (i.manifest_count || i.files_count || 0) + "</td>" +
+      '<td class="num muted">' + fmtBytes(i.bytes) + "</td>" +
+      '<td class="muted">' + fmtDate(i.deployed_at) + "</td>" +
+      '<td><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        (i.status === "deployed"
+          ? '<button class="btn" data-act="verify" data-id="' + i.id + '">校验</button>' +
+            '<button class="btn danger" data-act="uninstall" data-id="' + i.id + '">卸载</button>'
+          : '<span class="badge ' + badge + '">' + esc(i.status) + "</span>") +
+        ' <a class="btn" href="' + esc(i.url || "#") + '" target="_blank" rel="noopener">页面</a>' +
+      "</div></td></tr>";
+  }).join("");
+}
+
+/* ---------- 设置信息 ---------- */
+function renderSettingsInfo() {
+  const s = ST.status; if (!s) return;
+  const acc = s.account;
+  document.getElementById("accountInfo").innerHTML = acc
+    ? '<div class="k">账号</div><div class="v">' + esc(acc.name) + " (id " + esc(acc.user_id) + ")</div>" +
+      '<div class="k">会员</div><div class="v">' + (acc.is_premium ? '<span class="badge ok">Premium · 可直接下载</span>'
+        : '<span class="badge warn">免费账号 · 需网页授权</span>') + "</div>" +
+      '<div class="k">API 余量</div><div class="v">' + (s.rate && s.rate.hourly_remaining != null
+        ? s.rate.hourly_remaining + " / " + s.rate.hourly_limit + "（每小时）" : "—") + "</div>"
+    : '<div class="k">状态</div><div class="v muted">未配置 API key</div>';
+  const g = s.game;
+  document.getElementById("gameInfo").innerHTML = g && g.exists
+    ? '<div class="k">路径</div><div class="v">' + esc(g.path) + "</div>" +
+      '<div class="k">版本</div><div class="v">' + esc(g.version || "未知") + "</div>" +
+      '<div class="k">可写</div><div class="v">' + (g.writable ? '<span class="badge ok">是</span>' : '<span class="badge err">否（可能需要管理员）</span>') + "</div>" +
+      '<div class="k">REDmod</div><div class="v">' + (g.redmod ? "已安装" : "未安装") + "</div>"
+    : '<div class="k">状态</div><div class="v muted">未检测到游戏</div>';
+  document.getElementById("nxmState").textContent = s.nxm_registered
+    ? "已注册：" + (s.nxm_command || "") : "当前未注册";
+  document.getElementById("aboutInfo").innerHTML =
+    '<div class="k">版本</div><div class="v">CP2077 Mod Manager ' + esc(s.app.version) + "</div>" +
+    '<div class="k">下载并发</div><div class="v">' + esc(s.download_concurrency || 4) + " 个任务</div>" +
+    '<div class="k">数据目录</div><div class="v">' + esc(s.app.home) + "</div>";
+  const concSel = document.getElementById("concurrencySelect");
+  if (concSel && s.download_concurrency) concSel.value = String(s.download_concurrency);
+  const concHint = document.getElementById("concurrencyHint");
+  if (concHint) concHint.textContent = "当前 " + (s.download_concurrency || 4) + " 个并发";
+
+  const dirInput = document.getElementById("downloadDirInput");
+  if (dirInput && document.activeElement !== dirInput) {
+    dirInput.value = s.download_dir_custom ? (s.downloads_dir || "") : "";
+  }
+  const dirInfo = document.getElementById("downloadDirInfo");
+  if (dirInfo) {
+    dirInfo.innerHTML =
+      '<div class="k">当前</div><div class="v">' + esc(s.downloads_dir || "—") + "</div>" +
+      '<div class="k">默认</div><div class="v muted">' + esc(s.default_downloads_dir || "—") + "</div>" +
+      '<div class="k">剩余空间</div><div class="v">' + fmtBytes(s.downloads_free_bytes || 0) + "</div>";
+  }
+  if (g && g.path && !document.getElementById("gamePathInput").value)
+    document.getElementById("gamePathInput").value = g.path;
+}
+
+/* ---------- 操作 ---------- */
+async function doSync() {
+  try {
+    toast("开始同步 tracking centre…");
+    const { task_id } = await api("/sync", { method: "POST", body: { refresh: false } });
+    const result = await waitTask(task_id, "同步");
+    toast("同步完成：共 " + result.total + " 个，新增 " + result.added + " 个" +
+      (result.hidden && result.hidden.length ? "，隐藏 " + result.hidden.length + " 个" : ""), "ok");
+    await refreshMods();
+    await refreshStatus();
+  } catch (e) { toast(e.message, "err"); }
+}
+async function quickDownload(items) {
+  try {
+    const r = await api("/downloads", { method: "POST", body: { items } });
+    const count = (r.ids || []).length;
+    toast("已加入下载队列 " + count + " 个文件", "ok");
+    await refreshMods();
+    await refreshDownloads();
+    switchTab("downloads");
+    return r;
+  } catch (e) { toast(e.message, "err"); }
+}
+async function openAuth(dlId) {
+  const job = ST.downloads.find(j => j.id === dlId);
+  if (!job || !job.auth_url) return;
+  window.open(job.auth_url, "_blank", "noopener");
+  toast("已打开浏览器。请在页面上点 “Mod manager download”，本程序会自动接住授权。");
+}
+async function analyzeDownload(dlId) {
+  try {
+    toast("正在解压并识别安装包…");
+    const { task_id } = await api("/analyze", { method: "POST", body: { download_id: dlId } });
+    const r = await waitTask(task_id, "分析");
+    showPlanModal(r);
+  } catch (e) { toast(e.message, "err"); }
+}
+function showPlanModal(r) {
+  const det = r.detected || {};
+  const plan = r.plan || {};
+  const kindLabel = { legacy: "Legacy 格式", redmod: "REDmod 格式", manual: "需手动指定" }[det.kind] || det.kind;
+  const conflicts = plan.conflicts || [];
+  let conflictHtml = "";
+  if (conflicts.length) {
+    conflictHtml = '<div class="notice" style="margin-top:10px">检测到 ' + conflicts.length +
+      " 个文件冲突（同目录下已有文件），安装前会自动备份被覆盖的文件：<br>" +
+      conflicts.slice(0, 8).map(c => esc(c.dst_rel) + (c.kind === "mod" ? " （属于安装 #" + c.owner_install + "）" : " （游戏原文件）")).join("<br>") +
+      (conflicts.length > 8 ? "<br>…" : "") + "</div>";
+  }
+  const warnings = (plan.warnings || []).length
+    ? '<div class="notice">' + plan.warnings.map(esc).join("<br>") + "</div>" : "";
+  const unresolved = (det.unresolved || []).length
+    ? '<div class="notice">有 ' + det.unresolved.length + " 个文件无法自动判定位置，安装后可能需要手动调整。</div>" : "";
+  const list = (plan.items || []).slice(0, 120).map(i =>
+    "<div>" + esc(i.dst_rel) + (i.conflict ? ' <span class="badge warn">冲突</span>' : "") + "</div>").join("");
+  openModal("安装预览 · " + (r.name || ""),
+    '<div class="kv">' +
+      '<div class="k">识别结果</div><div class="v"><b>' + esc(kindLabel) + "</b> · " + esc(det.evidence || "") + "</div>" +
+      '<div class="k">游戏目录</div><div class="v">' + esc((r.game && r.game.path) || "") + "</div>" +
+      '<div class="k">文件数</div><div class="v">' + (plan.files || 0) + " 个，共 " + fmtBytes(plan.total_bytes) + "</div>" +
+    "</div>" + unresolved + warnings + conflictHtml +
+    '<h4 style="margin:14px 0 6px;color:var(--accent)">将写入的文件（前 120 条）</h4>' +
+    '<div class="planlist">' + list + "</div>",
+    '<button class="btn" data-act="closeModal">取消</button>' +
+    '<button class="btn primary" data-act="deploy" data-id="' + r.install_id + '">确认安装</button>');
+}
+async function deployInstall(installId) {
+  closeModal();
+  try {
+    toast("正在部署到游戏目录…");
+    const { task_id } = await api("/deploy", { method: "POST", body: { install_id: installId } });
+    const r = await waitTask(task_id, "部署");
+    toast("安装完成：写入 " + r.files + " 个文件（" + fmtBytes(r.bytes) + "）", "ok");
+    await refreshInstalls(); await refreshMods(); await refreshDownloads();
+    switchTab("installs");
+  } catch (e) { toast(e.message, "err"); }
+}
+async function refreshDownloads() {
+  try {
+    const d = await api("/downloads");
+    ST.downloads = d.rows;
+    const ids = new Set(ST.downloads.map(j => j.id));
+    for (const id of [...ST.dlSelected]) if (!ids.has(id)) ST.dlSelected.delete(id);
+    if (ST.tab === "downloads") renderDownloads();
+  } catch (e) { /* ignore */ }
+}
+async function refreshInstalls() {
+  try { const d = await api("/installs"); ST.installs = d.rows; if (ST.tab === "installs") renderInstalls(); }
+  catch (e) { /* ignore */ }
+}
+
+/* ---------- Tab ---------- */
+function switchTab(name) {
+  ST.tab = name;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  ["mods", "downloads", "installs", "settings"].forEach(t =>
+    document.getElementById("view-" + t).classList.toggle("hidden", t !== name));
+  if (name === "mods") { refreshMods(); }
+  if (name === "downloads") { refreshDownloads(); }
+  if (name === "installs") { refreshInstalls(); }
+  if (name === "settings") { renderSettingsInfo(); }
+}
+
+/* ---------- 事件 ---------- */
+document.querySelectorAll("nav button").forEach(b =>
+  b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+document.getElementById("modsSearch").addEventListener("input", e => {
+  ST.modFilters.q = e.target.value; renderMods();
+});
+document.getElementById("modsState").addEventListener("change", e => {
+  ST.modFilters.state = e.target.value; renderMods();
+});
+document.getElementById("modsCat").addEventListener("change", e => {
+  ST.modFilters.cat = e.target.value; renderMods();
+});
+document.getElementById("modsAdult").addEventListener("change", e => {
+  ST.modFilters.adult = e.target.checked; renderMods();
+});
+document.getElementById("modsChkAll").addEventListener("change", e => {
+  const rows = filteredMods().filter(r => !r.hidden);
+  if (e.target.checked) rows.forEach(r => ST.modSelected.add(r.mod_id));
+  else ST.modSelected.clear();
+  renderMods();
+});
+document.querySelectorAll("[data-quick]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    ST.modFilters.quick = btn.dataset.quick || "all";
+    renderMods();
+  });
+});
+
+/* 模组批量操作（统一页）：下载 / 安装 / 卸载 / 清理下载记录 */
+let modsBatchBusy = false;
+async function runModsAction(action, ids) {
+  ids = (ids || []).filter(Boolean);
+  if (!ids.length) { toast("先勾选 mod", "warn"); return; }
+  if (modsBatchBusy) return;
+  const labels = { download: "批量下载", install: "批量安装",
+    uninstall: "批量卸载", "clean-downloads": "清理下载记录" };
+  if (action === "uninstall" && !confirm(
+    "确定卸载选中的 " + ids.length + " 个 mod？被覆盖的原文件会自动还原。")) return;
+  modsBatchBusy = true;
+  const wrap = document.getElementById("modsProgress");
+  const bar = document.getElementById("modsProgressBar");
+  const txt = document.getElementById("modsProgressText");
+  wrap.classList.remove("hidden");
+  bar.style.width = "0%";
+  txt.textContent = "准备中…";
+  try {
+    const { task_id } = await api("/mods/batch-action", {
+      method: "POST", body: { action, mod_ids: ids },
+    });
+    let rec = null;
+    for (;;) {
+      await new Promise(r => setTimeout(r, 500));
+      rec = await api("/tasks/" + task_id);
+      if (!rec || !rec.status) throw new Error("任务已丢失，请刷新页面");
+      const p = rec.progress || {};
+      if (p.total) bar.style.width = Math.min(100, (p.current / p.total) * 100).toFixed(1) + "%";
+      txt.textContent = p.message || "处理中…";
+      if (rec.status !== "running") break;
+    }
+    if (rec.status === "failed") throw new Error(rec.error || (labels[action] || action) + "失败");
+    showModsActionResult(action, rec.result || {}, ids);
+    ST.modSelected.clear();
+    await refreshMods(); await refreshDownloads(); await refreshInstalls(); await refreshStatus();
+  } catch (e) {
+    toast(e.message, "err");
+  } finally {
+    modsBatchBusy = false;
+    wrap.classList.add("hidden");
+    modsSelectionUI();
+  }
+}
+function promptVariantSkips(d, act) {
+  const variants = d.variants || [];
+  const boxes = variants.map(v =>
+    '<label style="display:block;margin:6px 0"><input type="checkbox" data-skip="' +
+    esc(v) + '"> 不要「' + esc(v) + "」</label>").join("");
+  openModal("选择要安装的变体",
+    '<div class="muted">' + esc(d.name || ("#" + d.mod_id)) +
+    " 的压缩包里包含多套变体（同一批文件的不同体型/风格版本）。请勾选**不要安装**的变体目录，其余会安装：</div>" +
+    (boxes || '<div class="notice">没能识别出可选的变体名称，请检查压缩包结构。</div>') +
+    '<div class="notice" style="margin-top:8px">不确定就只勾选与你体型不符的那套（例如没有大臀体型时勾选 + BIG BOOTY）。</div>',
+    '<button class="btn" data-act="closeModal">取消</button>' +
+    '<button class="btn primary" data-act="' + act + '" data-mid="' + d.mod_id + '">按此安装</button>');
+}
+function modNameOf(mid) {
+  const row = ST.mods.find(x => x.mod_id === mid);
+  return (row && row.name) || ("#" + mid);
+}
+function showModsActionResult(action, r, ids) {
+  if (action === "download") {
+    const added = r.added || [];
+    const skipped = r.skipped || [];
+    toast("已加入队列 " + added.length + " 个文件" +
+      (skipped.length ? "，跳过 " + skipped.length + " 个 mod" : ""),
+      skipped.length ? "warn" : "ok");
+    if (skipped.length) {
+      openModal("批量下载结果",
+        '<div class="muted">加入 ' + added.length + " 个文件，跳过 " +
+        skipped.length + " 个 mod：</div>" +
+        '<div class="planlist" style="margin-top:8px">' +
+        skipped.map(s => "<div>" + esc(modNameOf(s.mod_id)) + " — " +
+          esc(s.reason) + "</div>").join("") + "</div>",
+        '<button class="btn" data-act="closeModal">关闭</button>');
+    }
+    return;
+  }
+  if (action === "clean-downloads") {
+    toast(r.removed ? ("已清理 " + r.removed + " 条下载记录") : "没有可清理的记录");
+    return;
+  }
+  const details = r.details || [];
+  const errors = r.errors || [];
+  const needVar = details.filter(d => d.status === "needs_variant");
+  if (needVar.length) {
+    promptVariantSkips(needVar[0], "installSkips");
+    return;
+  }
+  const okCount = details.filter(d => d.status === "done").length;
+  const skipped = details.filter(d => d.status === "skip");
+  const verb = action === "install" ? "安装" : "卸载";
+  toast(verb + "完成 " + okCount + " 个" +
+    (errors.length ? "，失败 " + errors.length + " 个" : "") +
+    (skipped.length ? "，跳过 " + skipped.length + " 个" : ""),
+    errors.length ? "warn" : "ok");
+  if (errors.length || skipped.length) {
+    openModal("批量" + verb + "结果",
+      (errors.length ? '<div class="notice">' + errors.length + " 个失败：<br>" +
+        errors.map(e => esc(modNameOf(e.mod_id)) + " · " + esc(e.error)).join("<br>") +
+        "</div>" : "") +
+      (skipped.length ? '<div class="muted" style="margin-top:8px">跳过：<br>' +
+        skipped.map(d => esc(modNameOf(d.mod_id)) + "（" + esc(d.reason) + "）")
+          .join("<br>") + "</div>" : ""),
+      '<button class="btn" data-act="closeModal">关闭</button>');
+  }
+}
+document.getElementById("btnModsSync").addEventListener("click", doSync);
+document.getElementById("btnModsDeps").addEventListener("click", () => {
+  const ids = ST.modSelected.size
+    ? [...ST.modSelected]
+    : filteredMods().filter(r => !r.hidden).map(r => r.mod_id);
+  checkDependencies(ids);
+});
+document.getElementById("btnModsDownload").addEventListener("click",
+  () => runModsAction("download", [...ST.modSelected]));
+document.getElementById("btnModsInstall").addEventListener("click",
+  () => runModsAction("install", [...ST.modSelected]));
+document.getElementById("btnModsUninstall").addEventListener("click",
+  () => runModsAction("uninstall", [...ST.modSelected]));
+document.getElementById("btnModsClean").addEventListener("click",
+  () => runModsAction("clean-downloads", [...ST.modSelected]));
+
+/* ---------- 前置依赖检查 / 按 ID 安装 ---------- */
+async function checkDependencies(ids) {
+  ids = (ids || []).filter(Boolean);
+  if (!ids.length) { toast("先勾选 mod（或直接查单个 mod 的「文件」弹窗里的检查前置）", "warn"); return; }
+  try {
+    toast("正在检查 " + ids.length + " 个 mod 的前置依赖…");
+    const { task_id } = await api("/deps/check", { method: "POST", body: { mod_ids: ids } });
+    const rec = await waitTask(task_id, "检查前置");
+    showDepsModal(rec);
+  } catch (e) { toast(e.message, "err"); }
+}
+function showDepsModal(rec) {
+  const req = rec.required || [];
+  const opt = rec.optional || [];
+  const inst = rec.installed || [];
+  const checked = rec.checked || [];
+  const line = e => '<div>' + esc(e.name) + ' <span class="muted">#' + e.mod_id + "</span>" +
+    (e.status === "queued" ? ' <span class="badge info">已在下载队列</span>'
+      : e.status === "missing" ? ' <span class="badge err">缺失</span>' : "") +
+    (e.notes ? ' <span class="muted">· ' + esc(e.notes) + "</span>" : "") + "</div>";
+  const missReq = req.filter(e => e.status === "missing");
+  const missOpt = opt.filter(e => e.status === "missing");
+  let body = '<div class="muted">检查范围：' + checked.length + " 个 mod · 已识别已装前置 " +
+    inst.length + " 个</div>";
+  if (missReq.length) {
+    body += '<h4 style="margin:12px 0 6px;color:var(--err)">缺失的必需前置（' + missReq.length + "）</h4>" +
+      '<div class="planlist">' + missReq.map(line).join("") + "</div>";
+  } else {
+    body += '<div class="notice" style="margin-top:12px">必需前置都已就绪</div>';
+  }
+  if (req.some(e => e.status === "queued")) {
+    body += '<div class="notice info" style="margin-top:10px">部分必需前置已经在下载队列里，下载完记得先安装前置。</div>';
+  }
+  if (missOpt.length) {
+    body += '<h4 style="margin:12px 0 6px">可选前置（' + missOpt.length + "，不影响运行）</h4>" +
+      '<div class="planlist">' + missOpt.map(line).join("") + "</div>";
+  }
+  if (inst.length) {
+    body += '<div class="muted" style="margin-top:10px">已装：' +
+      inst.map(e => esc(e.name)).join("、") + "</div>";
+  }
+  const targets = checked.join(",");
+  const foot = ['<button class="btn" data-act="closeModal">关闭</button>'];
+  if (missReq.length) {
+    foot.push('<button class="btn primary" data-act="installDeps" data-targets="' + targets +
+      '" data-optional="0">安装必需前置（' + missReq.length + "）</button>");
+  }
+  if (missOpt.length) {
+    foot.push('<button class="btn" data-act="installDeps" data-targets="' + targets +
+      '" data-optional="1">连可选前置一起装</button>');
+  }
+  openModal("前置依赖检查", body, foot.join(""));
+}
+async function installDeps(targets, includeOptional) {
+  closeModal();
+  try {
+    toast("正在解析并加入前置依赖…");
+    const { task_id } = await api("/deps/install", {
+      method: "POST",
+      body: { mod_ids: targets, include_optional: !!includeOptional },
+    });
+    const r = await waitTask(task_id, "安装前置");
+    const added = r.added || [];
+    const skipped = r.skipped || [];
+    toast("已加入 " + added.length + " 个前置" +
+      (skipped.length ? "，跳过 " + skipped.length + " 个" : ""),
+      skipped.length ? "warn" : "ok");
+    if (skipped.length) {
+      openModal("前置安装结果",
+        '<div class="muted">加入 ' + added.length + " 个，跳过 " + skipped.length + " 个：</div>" +
+        '<div class="planlist" style="margin-top:8px">' +
+        skipped.map(s => "<div>" + esc(s.name || ("#" + s.mod_id)) + " — " + esc(s.reason) + "</div>").join("") +
+        "</div>",
+        '<button class="btn" data-act="closeModal">关闭</button>');
+    }
+    await refreshDownloads();
+    switchTab("downloads");
+  } catch (e) { toast(e.message, "err"); }
+}
+document.getElementById("btnById").addEventListener("click", async () => {
+  const raw = document.getElementById("byIdInput").value || "";
+  const ids = raw.split(/[^0-9]+/).filter(Boolean).map(Number);
+  if (!ids.length) { toast("请输入数字形式的 Nexus mod ID（例如 2987）", "warn"); return; }
+  try {
+    toast("正在解析 mod " + ids.join(", ") + "…");
+    const { task_id } = await api("/mods/install-by-id", { method: "POST", body: { mod_ids: ids } });
+    const r = await waitTask(task_id, "按 ID 下载");
+    const added = r.added || [];
+    const skipped = r.skipped || [];
+    toast("已加入下载队列 " + added.length + " 个" +
+      (skipped.length ? "，跳过 " + skipped.length + " 个" : ""),
+      skipped.length ? "warn" : "ok");
+    if (skipped.length) {
+      openModal("按 ID 下载结果",
+        '<div class="planlist">' +
+        skipped.map(s => "<div>#" + s.mod_id + " — " + esc(s.reason) + "</div>").join("") +
+        "</div>",
+        '<button class="btn" data-act="closeModal">关闭</button>');
+    }
+    document.getElementById("byIdInput").value = "";
+    await refreshMods();
+    await refreshDownloads();
+    switchTab("downloads");
+  } catch (e) { toast(e.message, "err"); }
+});
+
+/* 下载队列批量操作 */
+async function dlBatchAction(action) {
+  const ids = [...ST.dlSelected];
+  if (!ids.length) return;
+  if (action === "remove" && !confirm("确定从队列里移除选中的 " + ids.length + " 条记录？（不会删除已下载的压缩包）")) return;
+  try {
+    const r = await api("/downloads/batch-action", { method: "POST", body: { action, ids } });
+    toast("已处理 " + r.affected + " 条");
+    ST.dlSelected.clear();
+    await refreshDownloads();
+  } catch (e) { toast(e.message, "err"); }
+}
+document.getElementById("btnDlRetry").addEventListener("click", () => dlBatchAction("retry"));
+document.getElementById("btnDlCancel").addEventListener("click", () => dlBatchAction("cancel"));
+document.getElementById("btnDlRemove").addEventListener("click", () => dlBatchAction("remove"));
+document.getElementById("btnDlPrune").addEventListener("click", async () => {
+  try {
+    const r = await api("/downloads/prune", { method: "POST", body: {} });
+    toast(r.removed ? ("已清理 " + r.removed + " 条记录") : "没有可清理的记录");
+    ST.dlSelected.clear();
+    await refreshDownloads();
+  } catch (e) { toast(e.message, "err"); }
+});
+document.getElementById("btnDlInstall").addEventListener("click", async () => {
+  const doneIds = ST.downloads.filter(j => ST.dlSelected.has(j.id) && j.status === "done").map(j => j.id);
+  if (!doneIds.length) { toast("选中的任务里没有已下载完成的", "warn"); return; }
+  try {
+    const { task_id } = await api("/installs/batch-analyze", { method: "POST", body: { download_ids: doneIds } });
+    const rec = await waitTask(task_id, "批量分析");
+    showBatchPlanModal(rec);
+  } catch (e) { toast(e.message, "err"); }
+});
+function showBatchPlanModal(rec) {
+  const results = rec.results || [];
+  const errors = rec.errors || [];
+  const rows = results.map(r => {
+    const det = r.detected || {};
+    const plan = r.plan || {};
+    const kindLabel = { legacy: "Legacy", redmod: "REDmod", manual: "需手动" }[det.kind] || det.kind;
+    return "<tr><td><b>" + esc(r.name || "") + "</b>" +
+      (r.download_count > 1 ? ' <span class="muted">（合并 ' + r.download_count + " 个文件）</span>" : "") + "</td>" +
+      '<td><span class="badge">' + esc(kindLabel) + "</span></td>" +
+      '<td class="num">' + (plan.files || 0) + "</td>" +
+      '<td class="num">' + fmtBytes(plan.total_bytes) + "</td>" +
+      '<td class="num">' + ((plan.conflicts || []).length ? '<span class="badge warn">' + (plan.conflicts || []).length + "</span>" : "0") + "</td></tr>";
+  }).join("");
+  const errHtml = errors.length
+    ? '<div class="notice" style="margin-top:10px">' + errors.length + " 个失败：" +
+      errors.map(e => "任务 #" + e.download_id + " · " + esc(e.error)).join("<br>") + "</div>"
+    : "";
+  const variantNeeded = rec.variant_needed || [];
+  const variantHtml = variantNeeded.length
+    ? '<div class="notice" style="margin-top:10px">有 ' + variantNeeded.length +
+      " 个 mod 包含多套变体，请到「模组」页对它们点「安装」，再勾选要跳过的变体：" +
+      variantNeeded.map(v => "<br><b>" + esc(v.name || ("#" + v.mod_id)) + "</b>：" +
+        (v.variants || []).map(esc).join(" / ")).join("") + "</div>"
+    : "";
+  openModal("批量安装预览",
+    '<div class="muted">将安装 ' + results.length + " 个 mod（同一 mod 的多个文件已合并为一次安装），" +
+    "确认后一次性写入游戏目录（冲突文件会自动备份）。</div>" + variantHtml +
+    '<table style="margin-top:10px"><thead><tr><th>Mod</th><th>类型</th><th class="num">文件数</th>' +
+    '<th class="num">大小</th><th class="num">冲突</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+    errHtml,
+    '<button class="btn" data-act="closeModal">取消</button>' +
+    '<button class="btn primary" data-act="batchDeploy" data-ids="' +
+    results.map(r => r.install_id).join(",") + '">全部安装</button>');
+}
+document.addEventListener("click", async ev => {
+  const btn = ev.target.closest("[data-act='batchDeploy']");
+  if (!btn) return;
+  const ids = (btn.dataset.ids || "").split(",").filter(Boolean).map(Number);
+  if (!ids.length) return;
+  closeModal();
+  try {
+    toast("正在批量安装 " + ids.length + " 个 mod…");
+    const { task_id } = await api("/installs/batch-deploy", { method: "POST", body: { install_ids: ids } });
+    const rec = await waitTask(task_id, "批量安装");
+    const ok = rec.deployed || [];
+    const bad = rec.errors || [];
+    toast("安装完成 " + ok.length + " 个" + (bad.length ? "，失败 " + bad.length + " 个" : ""),
+      bad.length ? "warn" : "ok");
+    if (bad.length) {
+      openModal("批量安装结果",
+        '<div class="notice">' + bad.length + " 个失败：" +
+        bad.map(e => "安装 #" + e.install_id + " · " + esc(e.error)).join("<br>") + "</div>",
+        '<button class="btn" data-act="closeModal">关闭</button>');
+    }
+    await refreshInstalls(); await refreshDownloads(); await refreshMods();
+    switchTab("installs");
+  } catch (e) { toast(e.message, "err"); }
+});
+document.getElementById("btnRefreshDl").addEventListener("click", refreshDownloads);
+document.getElementById("btnRefreshInst").addEventListener("click", refreshInstalls);
+document.getElementById("btnImport").addEventListener("click", async () => {
+  const p = document.getElementById("importPath").value.trim();
+  if (!p) { toast("请先填写本地压缩包的完整路径", "warn"); return; }
+  const modId = Number(document.getElementById("importModId").value.trim() || 0);
+  const fileId = Number(document.getElementById("importFileId").value.trim() || 0);
+  try {
+    await api("/import", { method: "POST", body: { path: p, mod_id: modId, file_id: fileId } });
+    toast(modId ? "已导入并关联 mod " + modId : "已导入（匿名，不参与更新检查）",
+      modId ? "ok" : "warn");
+    document.getElementById("importPath").value = "";
+    await refreshDownloads();
+  } catch (e) { toast(e.message, "err"); }
+});
+
+document.getElementById("btnSaveKey").addEventListener("click", async () => {
+  const key = document.getElementById("apiKeyInput").value.trim();
+  if (!key) { toast("请粘贴 API key", "warn"); return; }
+  try {
+    const acc = await api("/settings/api-key", { method: "POST", body: { key } });
+    toast("验证成功：" + acc.name + (acc.is_premium ? "（Premium）" : "（免费账号）"), "ok");
+    document.getElementById("apiKeyInput").value = "";
+    await refreshStatus(); await refreshMods();
+  } catch (e) { toast(e.message, "err"); }
+});
+document.getElementById("btnTestKey").addEventListener("click", async () => {
+  try { const acc = await api("/settings/api-key/test", { method: "POST", body: {} });
+    toast("key 有效：" + acc.name, "ok"); await refreshStatus(); }
+  catch (e) { toast(e.message, "err"); }
+});
+document.getElementById("btnDetectGame").addEventListener("click", async () => {
+  try {
+    const r = await api("/game/detect", { method: "POST", body: {} });
+    await refreshStatus();
+    if (!r.game) { toast("没有自动找到游戏，请手动指定路径", "warn"); return; }
+    toast("已检测到：" + r.game.path + "（" + r.game.version + "）", "ok");
+    document.getElementById("gamePathInput").value = r.game.path;
+    if (r.candidates && r.candidates.length > 1) {
+      document.getElementById("gameCands").innerHTML = r.candidates.map(c =>
+        '<div class="muted">候选：' + esc(c.path) + " (" + esc(c.source) + ")</div>").join("");
+    }
+  } catch (e) { toast(e.message, "err"); }
+});
+document.getElementById("btnSaveGame").addEventListener("click", async () => {
+  const p = document.getElementById("gamePathInput").value.trim();
+  try {
+    const g = await api("/settings/game", { method: "POST", body: { path: p } });
+    toast("游戏目录已保存：" + g.version, "ok"); await refreshStatus();
+  } catch (e) { toast(e.message, "err"); }
+});
+document.getElementById("btnSaveConcurrency").addEventListener("click", async () => {
+  const v = Number(document.getElementById("concurrencySelect").value || 4);
+  try {
+    const r = await api("/settings/download-concurrency", { method: "POST", body: { value: v } });
+    toast("下载并发已设为 " + r.value + " 个任务", "ok");
+    await refreshStatus();
+  } catch (e) { toast(e.message, "err"); }
+});
+
+async function saveDownloadDir(path) {
+  try {
+    toast("正在应用下载目录…");
+    const { task_id } = await api("/settings/download-dir", {
+      method: "POST", body: { path: path, move_existing: true },
+    });
+    const r = await waitTask(task_id, "下载目录");
+    if (r.changed) {
+      toast("下载目录已改为 " + r.path + "（移动 " + r.moved + " 个文件）", "ok");
+    } else {
+      toast("下载目录没有变化");
+    }
+    if ((r.failed || []).length) {
+      openModal("下载目录迁移结果",
+        '<div class="notice">' + r.failed.length + " 个文件移动失败（仍留在原目录）：</div>" +
+        '<div class="planlist">' + r.failed.map(f => "<div>" + esc(f) + "</div>").join("") + "</div>",
+        '<button class="btn" data-act="closeModal">关闭</button>');
+    }
+    document.getElementById("downloadDirInput").value = r.is_default ? "" : r.path;
+    await refreshStatus();
+    await refreshDownloads();
+  } catch (e) { toast(e.message, "err"); }
+}
+document.getElementById("btnSaveDownloadDir").addEventListener("click", () => {
+  saveDownloadDir(document.getElementById("downloadDirInput").value.trim());
+});
+document.getElementById("btnResetDownloadDir").addEventListener("click", () => saveDownloadDir(""));
+document.getElementById("btnOpenDownloadDir").addEventListener("click", async () => {
+  try { await api("/open-dir", { method: "POST", body: {} }); }
+  catch (e) { toast(e.message, "err"); }
+});
+document.getElementById("btnRegNxm").addEventListener("click", async () => {
+  try { await api("/nxm/register", { method: "POST", body: {} });
+    toast("已注册 nxm 协议", "ok"); await refreshStatus(); }
+  catch (e) { toast(e.message, "err"); }
+});
+document.getElementById("btnUnregNxm").addEventListener("click", async () => {
+  try { await api("/nxm/unregister", { method: "POST", body: {} });
+    toast("已取消 nxm 协议注册"); await refreshStatus(); }
+  catch (e) { toast(e.message, "err"); }
+});
+document.getElementById("btnLogs").addEventListener("click", async () => {
+  try { const d = await api("/logs?lines=300");
+    openModal("运行日志", '<div class="pre">' + esc(d.text || "(空)") + "</div>",
+      '<button class="btn" data-act="closeModal">关闭</button>');
+  } catch (e) { toast(e.message, "err"); }
+});
+
+/* 行内操作（事件委托） */
+document.addEventListener("click", async ev => {
+  const btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.dataset.act;
+  const id = Number(btn.dataset.id || 0);
+  const mid = Number(btn.dataset.mid || 0);
+  try {
+    if (act === "closeModal") return closeModal();
+    if (act === "checkDepsOne") return await checkDependencies([mid]);
+    if (act === "modDownload") return await runModsAction("download", [mid]);
+    if (act === "modInstall") return await runModsAction("install", [mid]);
+    if (act === "modUninstall") return await runModsAction("uninstall", [mid]);
+    if (act === "modReinstall") {
+      try {
+        toast("正在从本地压缩包重新安装…");
+        const { task_id } = await api("/mods/reinstall",
+          { method: "POST", body: { mod_id: mid } });
+        const r = await waitTask(task_id, "重新安装");
+        if (r.needs_variant) { promptVariantSkips(r, "reinstallSkips"); return; }
+        toast("重新安装完成：" + (r.name || "") +
+          "（" + (r.files || 0) + " 个文件）", "ok");
+        await refreshMods(); await refreshInstalls(); await refreshDownloads();
+      } catch (e) { toast(e.message, "err"); }
+      return;
+    }
+    if (act === "installSkips") {
+      const skips = [...document.querySelectorAll('input[data-skip]:checked')]
+        .map(el => el.dataset.skip);
+      if (!skips.length) { toast("请至少勾选一套不要安装的变体", "warn"); return; }
+      closeModal();
+      try {
+        toast("正在跳过 " + skips.length + " 套变体后安装…");
+        const { task_id } = await api("/mods/install-variant",
+          { method: "POST", body: { mod_id: mid, variants: skips } });
+        const installed = await waitTask(task_id, "安装");
+        toast("安装完成：" + (installed.name || "") +
+          "（" + (installed.files || 0) + " 个文件）", "ok");
+        ST.modSelected.clear();
+        await refreshMods(); await refreshInstalls(); await refreshDownloads();
+      } catch (e) { toast(e.message, "err"); }
+      return;
+    }
+    if (act === "reinstallSkips") {
+      const skips = [...document.querySelectorAll('input[data-skip]:checked')]
+        .map(el => el.dataset.skip);
+      if (!skips.length) { toast("请至少勾选一套不要安装的变体", "warn"); return; }
+      closeModal();
+      try {
+        toast("正在跳过 " + skips.length + " 套变体后重新安装…");
+        const { task_id } = await api("/mods/reinstall",
+          { method: "POST", body: { mod_id: mid, variants: skips } });
+        const r = await waitTask(task_id, "重新安装");
+        if (r.needs_variant) { promptVariantSkips(r, "reinstallSkips"); return; }
+        toast("重新安装完成：" + (r.name || "") +
+          "（" + (r.files || 0) + " 个文件）", "ok");
+        ST.modSelected.clear();
+        await refreshMods(); await refreshInstalls(); await refreshDownloads();
+      } catch (e) { toast(e.message, "err"); }
+      return;
+    }
+    if (act === "installDeps") {
+      const targets = (btn.dataset.targets || "").split(",").filter(Boolean).map(Number);
+      return await installDeps(targets, btn.dataset.optional === "1");
+    }
+    if (act === "files") return await openFiles(mid);
+    if (act === "quickdl") return await openFiles(mid);
+    if (act === "dlChosen") {
+      const picked = [...document.querySelectorAll('input[name="pickfile"]:checked')];
+      if (!picked.length) { toast("请至少勾选一个文件", "warn"); return; }
+      closeModal();
+      await quickDownload(picked.map(el => ({ mod_id: mid, file_id: Number(el.value) })));
+      return;
+    }
+    if (act === "auth") return await openAuth(id);
+    if (act === "retry") { await api("/downloads/" + id + "/retry", { method: "POST", body: {} });
+      toast("已重新排队（残片已清理）"); await refreshDownloads(); return; }
+    if (act === "cancel") { await api("/downloads/" + id + "/cancel", { method: "POST", body: {} });
+      toast("已取消"); await refreshDownloads(); return; }
+    if (act === "forget") { await api("/downloads/" + id + "/forget", { method: "POST", body: {} });
+      toast("记录已移除"); await refreshDownloads(); return; }
+    if (act === "analyze") return await analyzeDownload(id);
+    if (act === "deploy") return await deployInstall(id);
+    if (act === "verify") {
+      toast("正在逐文件校验，请稍候…");
+      const { task_id } = await api("/installs/" + id + "/verify", { method: "POST", body: {} });
+      const r = await waitTask(task_id, "校验");
+      const issues = r.issues || [];
+      if (!issues.length) toast("校验通过：所有文件都与安装清单一致", "ok");
+      else openModal("校验发现问题",
+        '<div class="notice">' + issues.length + " 个文件异常</div>" +
+        '<div class="planlist">' + issues.map(i => "<div>" + esc(i.rel_path) + " — " + esc(i.issue) + "</div>").join("") + "</div>",
+        '<button class="btn" data-act="closeModal">关闭</button>');
+      return;
+    }
+    if (act === "uninstall") {
+      if (!confirm("确定卸载这个 mod？会删除它写入游戏目录的所有文件（被覆盖的原文件会还原）。")) return;
+      const { task_id } = await api("/installs/" + id + "/uninstall", { method: "POST", body: {} });
+      const r = await waitTask(task_id, "卸载");
+      toast("已卸载：删除 " + r.removed + " 个文件" + (r.restored ? "，还原 " + r.restored + " 个" : ""), "ok");
+      await refreshInstalls(); await refreshMods();
+      return;
+    }
+  } catch (e) { toast(e.message, "err"); }
+});
+
+/* 勾选 */
+document.addEventListener("change", ev => {
+  const cb = ev.target;
+  if (cb.matches('input[type=checkbox][data-mid]')) {
+    const mid = Number(cb.dataset.mid);
+    if (cb.checked) ST.modSelected.add(mid); else ST.modSelected.delete(mid);
+    renderMods();
+    return;
+  }
+  if (cb.matches('input[type=checkbox][data-dlid]')) {
+    const dlid = Number(cb.dataset.dlid);
+    if (cb.checked) ST.dlSelected.add(dlid); else ST.dlSelected.delete(dlid);
+    updateDlSelectionUI();
+  }
+});
+document.getElementById("dlChkAll").addEventListener("change", e => {
+  if (e.target.checked) ST.downloads.forEach(j => ST.dlSelected.add(j.id));
+  else ST.dlSelected.clear();
+  renderDownloads();
+});
+
+/* ---------- 启动 ---------- */
+(async function init() {
+  await refreshStatus();
+  await refreshMods();
+  await refreshDownloads();
+  await refreshInstalls();
+  setInterval(async () => {
+    await refreshDownloads();
+    if (ST.tab === "downloads") renderDownloads();
+  }, 1500);
+  setInterval(refreshStatus, 8000);
+  setInterval(async () => { if (ST.tab === "mods") await refreshMods(); }, 3000);
+  setInterval(async () => { if (ST.tab === "installs") await refreshInstalls(); }, 5000);
+})();
+</script>
+</body>
+</html>
